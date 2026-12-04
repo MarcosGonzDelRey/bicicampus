@@ -1,33 +1,60 @@
-# BiciCampus · repo del equipo
+# BiciCampus
 
-**NTT DATA x UPV Agentic Engineering Hackathon** · 1–3 diciembre 2026
+Aplicación web de bicis y patinetes compartidos para el campus de Vera de la UPV, construida con un **sistema de agentes de IA** durante el **NTT DATA x UPV Agentic Engineering Hackathon** (1–3 de diciembre de 2026).
 
-Este es el repo de vuestro equipo, generado desde el template del hackathon. Aquí vive todo lo que construyáis: el código de BiciCampus, los agentes, las skills, los comandos, las specs y las evidencias.
+El reto del hackathon no era solo la aplicación, sino el **proceso de ingeniería con agentes** que la desarrolla. El producto final no contiene IA: la IA es la herramienta de construcción.
 
-## Antes del día 1 (obligatorio)
+## Qué hace la aplicación
 
-1. Instalad **Node.js 22 LTS**, **Git**, **GitHub CLI** (`gh`) y **Claude Code**. Seguid la guía de prerrequisitos que os enviamos por correo.
-2. Instalad OpenSpec en vuestra terminal: `npm install -g @fission-ai/openspec@latest`.
-3. `gh auth login` y `git clone <este repo>`.
-4. Desde la raíz del repo: `claude`. Iniciad sesión con la **cuenta o clave del hackathon** y ejecutad **`/setup`** hasta ver **LISTO**.
-5. **Una sola persona** del equipo ejecuta `openspec init` (eligiendo Claude Code), hace commit y push. El resto hace `git pull`.
+Tres roles, sin login (selector de usuario de demostración):
 
-## Qué incluye y qué no
+- **Usuario:** consulta estaciones y su disponibilidad, busca vehículos con filtros, reserva, desbloquea y devuelve bicis y patinetes. Paga tarifas con recargo por exceso, contrata bonos, consulta «Mi cuenta» y reporta incidencias.
+- **Operario:** gestiona la cola de incidencias (avanzar estado, resolver y devolver el vehículo a servicio) y las tareas de rebalanceo y mantenimiento.
+- **Gestor:** consulta el panel de flota, por ejemplo las estaciones con más salidas en los últimos 7 días.
 
-| Incluido | Lo creáis vosotros |
+Las reglas de negocio (reservas con caducidad, préstamos, importes, zonas de devolución) están en funciones puras, con el reloj inyectable y los importes en céntimos. Los errores de negocio devuelven `{ code, message }` con HTTP 409 o 422.
+
+## Stack
+
+Node 22, TypeScript estricto, Express 5, SQLite (`better-sqlite3`), React + Vite, Vitest y Supertest. Monorepo con npm workspaces (`apps/api`, `apps/web`).
+
+## Cómo ejecutarlo
+
+Requisitos: Node 22 o superior. En Windows, `better-sqlite3` se compila durante la instalación, así que hace falta el workload «Desarrollo para el escritorio con C++» de Visual Studio.
+
+```bash
+npm install
+npm run seed     # crea la base de datos SQLite local
+npm run dev      # API en :3001 y web en :5173
+```
+
+Abre http://localhost:5173. Otros comandos: `npm test` (tests de todos los workspaces) y `npm run build`.
+
+## El sistema de agentes
+
+Un flujo por puertas humanas, que convierte épicas en código verificado. Cada tarea va a la pieza más barata que la resuelva bien: script, skill o subagente.
+
+1. Un script descarga la épica y un **agente analista** la convierte en historias de usuario con criterios Gherkin.
+2. Se publican como issues de GitHub. La skill `/spec` crea el change de **OpenSpec** y los tests en rojo. **Puerta humana:** una persona aprueba la spec.
+3. La skill `/implementar` escribe el código hasta que los tests pasan, sin tocarlos.
+4. Un script verifica la trazabilidad criterio ↔ test y un **agente revisor** independiente emite un veredicto. **Puerta humana:** una persona fusiona el PR.
+5. Al cerrar cada épica, un **agente auditor de seguridad** revisa el código.
+
+Los cambios de requisitos no parchean código: entran como nuevos changes de OpenSpec que modifican las specs.
+
+| Pieza | Dónde |
 |---|---|
-| `.claude/settings.json`: seguridad, modelos y statusline de coste | Agentes, skills y comandos (salvo `/setup`) |
-| `.claude/hooks/budget.js`: control de presupuesto | `CLAUDE.md` (con `/init` cuando haya código) |
-| `.claude/commands/setup.md`: comprobación del entorno | `apps/api`, `apps/web` (ver `stack-y-estandares.md`) |
-| `.claude/hints/`: reglas del hackathon | Specs OpenSpec, historias de usuario |
-| `.github/`: CI y plantilla de historia de usuario | `docs/evidencias/*` |
+| 3 subagentes (analista, revisor, auditor de seguridad) | `.claude/agents/` |
+| 14 skills (flujo, OpenSpec, reglas de dominio, memoria) | `.claude/skills/` |
+| Scripts de publicación, verificación e informes | `scripts/` |
+| Diseño del sistema | `docs/sistema-agentes.md` |
+| Decisiones de arquitectura (ADR) | `docs/decisiones.md` |
+| Specs (fuente de verdad) | `openspec/specs/` |
+| Informes de revisión y seguridad | `docs/qa/` |
+| Trazabilidad regla → spec → test → commit | `docs/indice-reglas.md` |
 
-## Reglas básicas
+**Resultado:** 29 historias de usuario implementadas y fusionadas, con 283 tests enlazados a su criterio de aceptación (`[US-n] CAk`), y 2 cambios de requisitos absorbidos mediante specs.
 
-- **El producto no lleva IA.** La IA es vuestra herramienta de construcción.
-- Solo cuenta lo que esté en `main` el **día 3 a las 17:30**.
-- No debilitéis `.claude/settings.json` ni los hooks. Vuestros ajustes van en `.claude/settings.local.json`.
-- Nunca commiteéis claves ni `.env`.
-- Modelos permitidos: Haiku, Sonnet y Opus (ver `modelos-y-presupuesto.md`).
+## Equipo
 
-Empezad por `.claude/hints/00-empieza-aqui.md`.
+Proyecto desarrollado en equipo. Consulta la pestaña *Contributors* de GitHub para ver a todas las personas que participaron.
